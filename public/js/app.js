@@ -155,7 +155,10 @@
       if (state.slip.length >= state.config.maxLegs) return toast(`The slip holds up to ${state.config.maxLegs} selections.`, 'error');
       state.slip.push({ selectionId: sel.id, matchId: ctx.matchId, matchLabel: ctx.matchLabel, marketKey: ctx.marketKey, line: ctx.line, marketLabel: ctx.marketLabel, label: ctx.label, odds: Number(sel.odds), changed: false, off: false, isNew: true });
     }
-    if (state.slip.length < 2) state.mode = 'single';
+    // One selection stands alone as a single bet. Two or more are combined into one
+    // multi-leg accumulator by default (odds multiplied together, one ticket, one stake)
+    // rather than being placed as several separate single bets.
+    state.mode = state.slip.length < 2 ? 'single' : 'accumulator';
     state.slipKey = null; state.slipError = '';
     syncOddsButtons(); renderSlip();
     if (existing < 0 && window.matchMedia('(max-width: 1180px)').matches) toast('Added to bet slip', '', 1100);
@@ -167,7 +170,7 @@
     const mode = n < 2 ? 'single' : state.mode;
     const c = state.config;
     if (items.some((i) => i.off)) problems.push('Remove selections that are no longer available.');
-    if (mode === 'accumulator' && new Set(items.map((i) => i.matchId)).size < n) problems.push('Accumulators allow one pick per match. Remove one or use single bets.');
+    if (mode === 'accumulator' && new Set(items.map((i) => i.matchId)).size < n) problems.push('A combined bet needs a different match for each selection. Remove one of the clashing picks.');
     let totalOdds = null, bets = n, ret = 0, totalStake = 0;
     if (stakeCents == null) { if (state.stake !== '') problems.push('Enter an amount like 10.00'); }
     else {
