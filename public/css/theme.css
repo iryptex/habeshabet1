@@ -1,0 +1,70 @@
+/* =====================================================================
+   HabeshaBet - bet365-Inspired Sportsbook Theme
+   ===================================================================== */
+:root {
+  /* Core bet365-inspired accents (deep emerald/teal + warm gold highlight) */
+  --color-primary: #14805e;            /* primary sportsbook emerald */
+  --color-primary-hover: #18966e;
+  --color-primary-contrast: #ffffff;
+  --color-secondary: #26b888;          /* positive / won / active green */
+  --color-secondary-contrast: #061812;
+  --color-live: #ffdf1b;               /* bet365-style live yellow-gold indicator */
+  --color-warning: #ffdf1b;            /* active selection & live accent */
+
+  /* Neutral Charcoal / Slate Surfaces */
+  --color-bg: #121517;
+  --color-surface: #1b2024;
+  --color-surface-2: #23292f;
+  --color-surface-3: #2b333b;
+  --color-border: #2e3740;
+  --color-border-strong: #3c4854;
+
+  /* Text */
+  --color-text: #f0f4f7;
+  --color-text-muted: #9aa7b2;
+  --color-text-dim: #73808c;
+
+  /* Odds Cells */
+  --odds-bg: #252c33;
+  --odds-bg-hover: #313b44;
+  --odds-text: #ffdf1b;
+  --odds-label: #a6b3be;
+  --odds-radius: 3px;
+  --odds-up: #26b888;
+  --odds-down: #ef5350;
+
+  /* Typography */
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Outfit", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-size-base: 14px;
+  --font-size-small: 12px;
+  --font-weight-heading: 700;
+
+  /* Radii & Spacing */
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 10px;
+  --space-4: 14px;
+  --space-5: 18px;
+  --space-6: 24px;
+
+  /* 3-Column Sportsbook Shell */
+  --sidebar-width: 255px;
+  --slip-width: 332px;
+  --topbar-height: 48px;
+
+  /* Cards & Shadows */
+  --button-radius: var(--radius-sm);
+  --card-bg: var(--color-surface);
+  --card-border: 1px solid var(--color-border);
+  --shadow-pop: 0 10px 28px rgba(4, 7, 10, 0.72);
+
+  /* Motion & Brand Stripe */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --stripe-1: #14805e;
+  --stripe-2: #ffdf1b;
+  --stripe-3: #1b2024;
+}
