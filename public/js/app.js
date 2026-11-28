@@ -14,6 +14,37 @@
   let renderToken = 0;
   let shownBalance = null;
 
+  // ---------- tiny SVG icon builder (createElementNS + setAttribute only, no innerHTML) ----------
+  function svgIcon(parts) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'hb-menu-icon-svg');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    for (const [tag, attrs] of parts) {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      svg.appendChild(el);
+    }
+    return svg;
+  }
+  const MENU_ICONS = {
+    promo: [['circle', { cx: 7, cy: 7, r: 2.5 }], ['circle', { cx: 17, cy: 17, r: 2.5 }], ['line', { x1: 18, y1: 6, x2: 6, y2: 18 }]],
+    invite: [['circle', { cx: 9, cy: 8, r: 3 }], ['path', { d: 'M3.5 20c0-3.6 2.8-6 5.9-6 1 0 1.9.15 2.7.45' }], ['line', { x1: 17.5, y1: 8, x2: 17.5, y2: 14 }], ['line', { x1: 14.5, y1: 11, x2: 20.5, y2: 11 }]],
+    password: [['rect', { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ['path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' }], ['circle', { cx: 12, cy: 15.2, r: 1.1, fill: 'currentColor', stroke: 'none' }]],
+    messages: [['rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }], ['path', { d: 'M3.5 6.5 12 13l8.5-6.5' }]],
+    transactions: [['rect', { x: 5, y: 3, width: 14, height: 18, rx: 2 }], ['line', { x1: 8, y1: 8, x2: 16, y2: 8 }], ['line', { x1: 8, y1: 12, x2: 16, y2: 12 }], ['line', { x1: 8, y1: 16, x2: 12.5, y2: 16 }]],
+    sport: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M12 8.3 15 10.4l-1.1 3.4h-3.8L9 10.4z' }], ['line', { x1: 12, y1: 3, x2: 12, y2: 8.3 }], ['line', { x1: 3.6, y1: 9, x2: 9, y2: 10.4 }], ['line', { x1: 6.1, y1: 18.5, x2: 10.1, y2: 13.8 }], ['line', { x1: 17.9, y1: 18.5, x2: 13.9, y2: 13.8 }], ['line', { x1: 20.4, y1: 9, x2: 15, y2: 10.4 }]],
+    game: [['rect', { x: 3, y: 9, width: 18, height: 8, rx: 4 }], ['line', { x1: 7, y1: 11, x2: 7, y2: 15 }], ['line', { x1: 5, y1: 13, x2: 9, y2: 13 }], ['circle', { cx: 16, cy: 12, r: 1, fill: 'currentColor', stroke: 'none' }], ['circle', { cx: 18.3, cy: 14, r: 1, fill: 'currentColor', stroke: 'none' }]],
+    support: [['path', { d: 'M4 14.5v-2a8 8 0 0 1 16 0v2' }], ['rect', { x: 2.2, y: 13, width: 4, height: 6.5, rx: 2 }], ['rect', { x: 17.8, y: 13, width: 4, height: 6.5, rx: 2 }]],
+    logout: [['path', { d: 'M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3' }], ['path', { d: 'M15 16l4.5-4-4.5-4' }], ['line', { x1: 19.5, y1: 12, x2: 8.5, y2: 12 }]],
+  };
+  function menuIcon(key) { return svgIcon(MENU_ICONS[key] || []); }
+
   // ---------- tiny DOM helper (never uses innerHTML, so user text can't inject HTML) ----------
   function h(tag, props, ...kids) {
     const el = document.createElement(tag);
@@ -1042,7 +1073,34 @@
     return box;
   }
 
-  function viewAccount() {
+  async function doLogout() {
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    state.me = null;
+    state.balance = 0;
+    renderAccount();
+    renderSlip();
+    location.hash = '#/';
+    toast('Logged out.');
+  }
+
+  function menuRow({ icon, label, href, onclick, danger = false }) {
+    return h('a', {
+      class: 'hb-menu-row' + (danger ? ' danger' : ''),
+      href: href || '#',
+      onclick: onclick ? (e) => { e.preventDefault(); onclick(); } : null,
+    },
+      h('span', { class: 'hb-menu-icon' }, menuIcon(icon)),
+      h('span', { class: 'hb-menu-label' }, label),
+      danger ? null : h('span', { class: 'hb-menu-chevron', 'aria-hidden': 'true' }, '\u203A'));
+  }
+
+  function accountSubShell(title, ...content) {
+    setMain(
+      head(title, h('a', { class: 'hb-back-link', href: '#/account' }, '\u2039 Account')),
+      h('section', { class: 'panel card' }, ...content));
+  }
+
+  function viewAccount(sub) {
     if (!state.me) {
       return setMain(
         head('Account'),
@@ -1056,6 +1114,29 @@
       );
     }
 
+    if (sub === 'promo') return accountSubShell('PromoCode',
+      h('p', { class: 'muted' }, 'Promo codes aren\u2019t live on this demo sportsbook yet. When they are, you\u2019ll be able to redeem one here for bonus demo credits.'),
+      h('div', { class: 'form-row' },
+        h('input', { placeholder: 'Enter a code', disabled: true }),
+        h('button', { class: 'btn', type: 'button', disabled: true }, 'Redeem')));
+
+    if (sub === 'invite') return accountSubShell('Invite Friend',
+      h('p', { class: 'muted' }, 'Share your customer ID with a friend so they can mention it when they sign up. Referral rewards aren\u2019t set up on this demo sportsbook yet.'),
+      h('div', { class: 'hb-account-row' }, h('span', { class: 'muted' }, 'Your customer ID'), h('strong', {}, state.me.customer_code || '\u2014')));
+
+    if (sub === 'password') return accountSubShell('Password Change', passwordChangeForm());
+
+    if (sub === 'messages') return accountSubShell('Messages',
+      h('div', { class: 'panel empty' }, 'You have no messages yet.'));
+
+    if (sub === 'game-history') return accountSubShell('Game History',
+      h('p', { class: 'muted' }, 'This demo sportsbook only offers sports betting right now, so there\u2019s no casino/game history to show.'));
+
+    if (sub === 'support') return accountSubShell('Support',
+      h('p', {}, 'Need help? Reach the support team:'),
+      h('div', { class: 'hb-account-row' }, h('span', { class: 'muted' }, 'Email'), h('strong', {}, 'support@habeshabet.example')),
+      h('p', { class: 'muted small' }, 'This is a demo sportsbook, so support contact details are placeholders.'));
+
     setMain(
       head('Account'),
       h('section', { class: 'panel card hb-account-card' },
@@ -1068,28 +1149,46 @@
           h('div', { class: 'hb-account-row' }, h('span', { class: 'muted' }, 'Demo Balance'), h('strong', {}, `${money(state.balance)} ${state.config.currencyLabel || 'ETB'}`)),
           h('div', { class: 'hb-account-row' }, h('span', { class: 'muted' }, 'Account Role'), h('strong', {}, state.me.role || 'member'))
         ),
-        h('p', { class: 'muted small' }, 'We only store your account profile details and a securely hashed password. Never share your password with anyone.'),
-        h('div', { class: 'form-row' },
-          h('a', { class: 'btn', href: '#/wallet' }, 'Wallet'),
-          h('a', { class: 'btn', href: '#/bets' }, 'My Bets'),
-          state.me.role === 'admin' ? h('a', { class: 'btn', href: '/admin' }, 'Admin dashboard') : null,
-          h('button', {
-            class: 'btn danger',
-            type: 'button',
-            onclick: async () => {
-              await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
-              state.me = null;
-              state.balance = 0;
-              renderAccount();
-              renderSlip();
-              location.hash = '#/';
-              toast('Logged out.');
-            }
-          }, 'Log out')
-        )
+        state.me.role === 'admin' ? h('div', { class: 'form-row' }, h('a', { class: 'btn', href: '/admin' }, 'Admin dashboard')) : null
       ),
+      h('nav', { class: 'hb-menu-list' },
+        menuRow({ icon: 'promo', label: 'PromoCode', href: '#/account/promo' }),
+        menuRow({ icon: 'invite', label: 'Invite Friend', href: '#/account/invite' }),
+        menuRow({ icon: 'password', label: 'Password Change', href: '#/account/password' }),
+        menuRow({ icon: 'messages', label: 'Messages', href: '#/account/messages' }),
+        menuRow({ icon: 'transactions', label: 'Transactions History', href: '#/wallet' }),
+        menuRow({ icon: 'sport', label: 'Sport Bet History', href: '#/bets' }),
+        menuRow({ icon: 'game', label: 'Game History', href: '#/account/game-history' }),
+        menuRow({ icon: 'support', label: 'Support', href: '#/account/support' })),
+      menuRow({ icon: 'logout', label: 'Logout', danger: true, onclick: doLogout }),
       twoFactorBox()
     );
+  }
+
+  function passwordChangeForm() {
+    const current = h('input', { id: 'pc-current', type: 'password', autocomplete: 'current-password', required: true });
+    const next = h('input', { id: 'pc-new', type: 'password', autocomplete: 'new-password', minlength: 10, required: true });
+    const confirm = h('input', { id: 'pc-confirm', type: 'password', autocomplete: 'new-password', minlength: 10, required: true });
+    const err = h('p', { class: 'error-text', role: 'alert' });
+    const form = h('form', { class: 'form-grid' },
+      h('div', { class: 'field' }, h('label', { for: 'pc-current' }, 'Current password'), current),
+      h('div', { class: 'field' }, h('label', { for: 'pc-new' }, 'New password'), next),
+      h('div', { class: 'field' }, h('label', { for: 'pc-confirm' }, 'Confirm new password'), confirm),
+      err,
+      h('div', { class: 'form-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Change password')));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      if (next.value !== confirm.value) { err.textContent = 'New passwords don\u2019t match.'; return; }
+      try {
+        await api('/api/auth/change-password', { method: 'POST', body: { currentPassword: current.value, newPassword: next.value } });
+        toast('Password changed.', 'ok');
+        location.hash = '#/account';
+      } catch (e2) {
+        err.textContent = e2.message || 'Could not change password.';
+      }
+    });
+    return form;
   }
 
   // ---------- router ----------
@@ -1114,7 +1213,7 @@
       else if (v === 'search') { const q = decodeURIComponent(parts[1] || ''); await viewList(token, `Results for "${q}"`, { status: 'all', q }); }
       else if (v === 'bets') await viewBets(token);
       else if (v === 'wallet') await viewWallet(token);
-      else if (v === 'account') viewAccount();
+      else if (v === 'account') viewAccount(parts[1]);
       else if (v === 'login') { location.replace('#/'); openAuth('login'); }
       else setMain(head('Page not found'), h('a', { class: 'btn', href: '#/' }, 'Go to the homepage'));
     } catch (e) {

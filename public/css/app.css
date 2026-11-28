@@ -3519,6 +3519,93 @@ dialog#auth-dialog::backdrop {
 }
 
 /* =====================================================================
+   ACCOUNT MENU LIST - v32 (PromoCode / Invite / Password / etc.)
+   ===================================================================== */
+.hb-menu-list {
+  display: grid;
+  gap: 10px;
+  margin: var(--space-3) 0;
+}
+
+.hb-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: background 0.15s var(--ease), transform 0.1s var(--ease);
+}
+
+.hb-menu-row:hover {
+  background: var(--color-surface-3);
+  transform: translateY(-1px);
+}
+
+.hb-menu-row:active {
+  transform: scale(0.98);
+}
+
+.hb-menu-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-3);
+  color: var(--color-secondary);
+  flex: none;
+}
+
+.hb-menu-icon-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hb-menu-label {
+  flex: 1;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.hb-menu-chevron {
+  color: var(--color-text-dim);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.hb-menu-row.danger {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  padding: 10px 14px;
+}
+
+.hb-menu-row.danger .hb-menu-icon {
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.hb-menu-row.danger:hover {
+  background: var(--color-surface-2);
+  transform: none;
+}
+
+.hb-back-link {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.hb-back-link:hover {
+  color: var(--color-text);
+}
+
+/* =====================================================================
    MOBILE TYPOGRAPHY - v29
    Several earlier passes set component font-sizes individually at
    different breakpoints (900/480/420px), which drifted out of sync.

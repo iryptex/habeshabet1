@@ -68,6 +68,13 @@ router.post('/2fa/disable', failedLoginLimit, requireAuth, validate(z.object({ p
   try { await auth.disableTwoFactor(req.user.id, req.valid.password, req.valid.code); res.json({ ok: true }); } catch (e) { next(e); }
 });
 
+router.post('/change-password', failedLoginLimit, requireAuth, validate(z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(10, 'Password must be at least 10 characters.').max(72, 'Password is too long (max 72).'),
+})), async (req, res, next) => {
+  try { await auth.changePassword(req.user.id, req.valid.currentPassword, req.valid.newPassword); res.json({ ok: true }); } catch (e) { next(e); }
+});
+
 router.post('/logout', async (req, res, next) => {
   try {
     await auth.logout(req.cookies[SESSION_COOKIE]);

@@ -117,6 +117,16 @@ async function disableTwoFactor(userId, password, code) {
   await query('UPDATE users SET totp_enabled = false, totp_secret_enc = NULL, totp_last_step = 0 WHERE id = $1', [userId]);
 }
 
+async function changePassword(userId, currentPassword, newPassword) {
+  const r = await query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+  const row = r.rows[0];
+  if (!row || !(await bcrypt.compare(currentPassword, row.password_hash))) {
+    throw new AppError(401, 'BAD_LOGIN', 'Current password is incorrect.');
+  }
+  const hash = await bcrypt.hash(newPassword, config.bcryptRounds);
+  await query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, hash]);
+}
+
 async function logout(token) {
   if (token) await query('DELETE FROM sessions WHERE token_hash = $1', [hashToken(token)]);
 }
@@ -125,4 +135,4 @@ async function purgeExpiredSessions() {
   await query('DELETE FROM sessions WHERE expires_at < now()');
 }
 
-module.exports = { register, login, logout, hashToken, purgeExpiredSessions, beginTwoFactor, enableTwoFactor, disableTwoFactor };
+module.exports = { register, login, logout, hashToken, purgeExpiredSessions, beginTwoFactor, enableTwoFactor, disableTwoFactor, changePassword };
